@@ -39,11 +39,11 @@
     <p><strong>AIC 3 (AI Challenge)</strong> is this module's main build: 100 points, 10% of your course grade. It runs in two parts. <b>Part A: Build</b> (Week 5): <a href="#create">Create / Scaffold</a> and <a href="#evaluate">Evaluate</a>. <b>Part B: Apply</b> (Week 6): <a href="#analyze">Analyze</a> and <a href="#refine">Understand &amp; Refine</a>, then the individual <a href="#challenge">challenge</a>, which applies the same skill to a new scenario, and a short <a href="#postmortem">Post Mortem</a> to close it. Everything goes in one GitHub repo, with the challenge in its <code>challenge/</code> folder. Your last push before the end of Week 6 is your submission, and it's graded once: 60 points for the build and 40 for the challenge. The weekly Concept Debates and Knowledge Checks are graded separately.</p>
   </div>
   <p class="small">Each activity below is tagged with its AI rule, from <span class="tag ok">AI: expected</span> in Create / Scaffold to <span class="tag bad">No AI</span> in Understand &amp; Refine and the Knowledge Check. The <a href="../start-here/ai-use.html">AI Use Guide</a> explains each one.</p>
-  <p>AIC 2 stops a bad change at the door. AIC 3 watches what happens after the door, because production changes even when you don't: customers order differently in summer, a help-centre article is rewritten, a model provider updates a model. Three kinds of signal cover the system:</p>
+  <p>AIC 2 stops a bad change at the door. AIC 3 watches what happens after the door, because production changes even when you don't: customers order differently in summer, a help-center article is rewritten, a model provider updates a model. Three kinds of signal cover the system:</p>
   <ul>
     <li><b>The model:</b> a <strong>drift report</strong> (Evidently) that compares this week's inputs with the training data, feature by feature.</li>
     <li><b>The agent:</b> a <strong>trace</strong> of every answer in Langfuse, each step with its latency, and an <strong>LLM-judge score</strong> for whether the reasoning reached the right answer for the right reasons.</li>
-    <li><b>Retrieval:</b> a <strong>benchmark</strong> of the help-centre search: context relevance (Ragas) against latency and prompt tokens, for Chroma and Qdrant at three top-k settings.</li>
+    <li><b>Retrieval:</b> a <strong>benchmark</strong> of the help-center search: context relevance (Ragas) against latency and prompt tokens, for Chroma and Qdrant at three top-k settings.</li>
   </ul>
   <p>Week 5 instruments all three. Week 6 is the harder half: checking the judge against your own grading, explaining one signal mechanically, and writing by hand the one alert you'd want to be woken for.</p>
   <div class="callout blue">
@@ -167,7 +167,7 @@
       <p class="watch-note">Watch for how a vector database finds near neighbours quickly: an index trades a little accuracy for a lot of speed. That trade-off is what your benchmark measures. <a href="https://www.youtube.com/watch?v=t9IDoenf-lo" target="_blank" rel="noopener">Open on YouTube</a> (human captions).</p>
       <p class="deeper"><b>Go deeper (optional):</b> IBM Technology, <a href="https://www.youtube.com/watch?v=T-D1OfcDW1M" target="_blank" rel="noopener">What is Retrieval-Augmented Generation (RAG)?</a> (6:35): a refresher on the pattern from AI 410.</p>
     </div>
-    <p><code>pantry_helper</code> answers from 140 help-centre articles, chunked and embedded into a vector database. Retrieval has two numbers that trade against each other: <strong>latency</strong>, and <strong>context relevance</strong> (did the retrieved chunks contain what the answer needs?). Ragas scores relevance against a small set of questions with known good passages: context precision (how much of what came back was useful) and context recall (how much of what was needed came back).</p>
+    <p><code>pantry_helper</code> answers from 140 help-center articles, chunked and embedded into a vector database. Retrieval has two numbers that trade against each other: <strong>latency</strong>, and <strong>context relevance</strong> (did the retrieved chunks contain what the answer needs?). Ragas scores relevance against a small set of questions with known good passages: context precision (how much of what came back was useful) and context recall (how much of what was needed came back).</p>
     <p>The benchmark runs the same 30 questions against <strong>Chroma</strong> (embedded in the Python process) and <strong>Qdrant</strong> (its own server in Docker), at top-k 3, 5 and 10, and reports relevance, retrieval milliseconds and prompt tokens for each.</p>
     <div class="callout">
       <span class="label">Worked example</span>
@@ -182,7 +182,7 @@
     </div>
     <div class="callout violet">
       <span class="label">Quick check</span>
-      <p>Users say answers got worse after the help centre was reorganised. The model and code didn't change. Which retrieval number would you look at first?</p>
+      <p>Users say answers got worse after the help center was reorganized. The model and code didn't change. Which retrieval number would you look at first?</p>
     </div>
     <p class="try-it">▶ <b>Rehearse before the build:</b> Open the <a href="simulator.html"><strong>Observability &amp; RAG Benchmark Simulator</strong></a>: drift a feature, loosen the judge, and tune the index.</p>
   </div>
