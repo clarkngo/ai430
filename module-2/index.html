@@ -140,7 +140,7 @@ on: schedule (weekly) → drift check → retrain if needed → the same gate</c
     <p>The agent's scores vary from run to run, so a gate that compares one run to one run will flip-flop. Two fixes, and you'll use both: run the evaluation more than once and compare averages, and leave a margin (a candidate must beat production by more than the run-to-run spread you measured in AIC 1, or at least not lose by more than it).</p>
     <div class="callout">
       <span class="label">Worked example</span>
-      <p>A prompt tweak raises <code>pantry_helper</code>'s success rate from 81% to 84%, and doubles cost per task because it now searches the help centre twice. A gate on success alone ships it. A gate on success <em>and</em> cost blocks it and says why. Neither gate notices the 3-point gain is inside the agent's normal spread of ±4 points, which is why the margin matters.</p>
+      <p>A prompt tweak raises <code>pantry_helper</code>'s success rate from 81% to 84%, and doubles cost per task because it now searches the help center twice. A gate on success alone ships it. A gate on success <em>and</em> cost blocks it and says why. Neither gate notices the 3-point gain is inside the agent's normal spread of ±4 points, which is why the margin matters.</p>
     </div>
     <div class="mistakes">
       <h4>⚠ Common mistakes</h4>
