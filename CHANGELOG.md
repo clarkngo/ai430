@@ -17,6 +17,10 @@ Changes to the AI 430 student site that affect what students do, submit, or how 
 - **Term Project** is 40% of the grade: 200 points of team deliverables plus a 200-point individual Term Project interview in Week 9 or 10.
 
 **Other changes:**
+- AIC 4: the Create prompt points to `must_not_say()` and `ask_orders()`, promptfoo needs Node 22.22 or later, and the challenge says how to start the agent with guards off and on (Dec 30).
+- AIC 3: the drift report compares with the same time of year, the retrieval metrics compare passage ids and need no key, and the challenge names the redirects file for the moved passages (Dec 30).
+- AIC 2: released versions are kept in the repo's `registry/`, because a GitHub runner can't see AIC 1's MLflow registry; the two candidates are patch files; the Create prompt sets `shell: bash`, without which a failing test piped to `tee` passes. The challenge's workflows are `claims-*.yml` in the top `.github/workflows/`, the only folder GitHub runs (Dec 30).
+- AIC 1: `git rm --cached` before `dvc add`, the setting MLflow needs to save a random forest, and the challenge's candidates in `mlruns-fixture.db` with a compare-and-promote command. The old steps failed with current DVC and MLflow (Dec 30).
 - Concept Debates are explicitly on the Brightspace discussion board, and each Term Project phase is submitted in Brightspace (Dec 1).
 - Lessons: the Week 1 / Week 2 tabs are searchable, the menu shows which week is open, and the Week N labels are links (Dec 1).
 - New Term Project System map (`module-5/system-map.html`): the example project drawn as one system, with runs to step through and keyboard shortcuts (Dec 1).

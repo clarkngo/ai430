@@ -87,7 +87,7 @@
 </div>
 <div class="decision-box">
   <h4>The open decision: which model to promote</h4>
-  <p>Three candidates are already logged in the provided MLflow store (<code>mlruns-fixture/</code>): <b>A</b>, the most accurate, but the slowest to predict and trained on data that ends in June; <b>B</b>, slightly less accurate, fast, trained to October; and <b>C</b>, the fastest, least accurate, and the only one validated with the new schema. The operations lead's only instruction: <em>"The vans leave at 2 a.m. The forecast has to be ready, and it has to be right about this season."</em> Which one gets the <code>champion</code> alias, and what would make you change your mind?</p>
+  <p>Three candidates are already logged in the provided MLflow store (<code>mlruns-fixture.db</code>): <b>A</b>, the most accurate, but the slowest to predict and trained on data that ends in June; <b>B</b>, slightly less accurate, fast, trained to October; and <b>C</b>, the fastest, least accurate, and the only one validated with the new schema. The operations lead's only instruction: <em>"The vans leave at 2 a.m. The forecast has to be ready, and it has to be right about this season."</em> Which one gets the <code>champion</code> alias, and what would make you change your mind?</p>
   <p style="margin-bottom:0">There's no single right answer, and no provided test for this case. You decide, implement it, prove it with your own tests, and defend it in <code>DECISIONS.md</code>.</p>
 </div>
 </section>
@@ -101,7 +101,7 @@
   <div class="module-head"><div class="module-icon">🪜</div><div><h2>Steps &amp; what to submit</h2></div></div>
 <div class="stage-block">
   <h3><span class="stage-num">1</span>Open it and run the tests</h3>
-  <p>Open your AIC 1 repo in the same Codespace you used for the build, and move into its <code>challenge/</code> folder (<code>cd challenge</code>). Then run <code>pytest</code>. Almost everything fails with <code>NotImplementedError</code>. That's your to-do list.</p>
+  <p>Open your AIC 1 repo in the same Codespace you used for the build, and move into its <code>challenge/</code> folder (<code>cd challenge</code>). Then run <code>pytest</code>. Almost everything fails with <code>NotImplementedError</code>. That's your to-do list. Then put the trips file under DVC, as in the build: <code>git rm --cached data/trips.csv</code>, then <code>dvc add data/trips.csv</code>.</p>
 </div>
 <div class="stage-block">
   <h3><span class="stage-num">2</span>Build the pipeline</h3>
@@ -113,7 +113,7 @@
 </div>
 <div class="stage-block">
   <h3><span class="stage-num">4</span>Compare the candidates</h3>
-  <p>Start <code>mlflow ui --backend-store-uri mlruns-fixture</code> and compare A, B and C with your own run. Copy the comparison into <code>RUNS.md</code>, with the columns that decided your call.</p>
+  <p>Run <code>python -m bikes.candidates</code> to see A, B and C next to your own run (or browse them with <code>mlflow ui --backend-store-uri sqlite:///mlruns-fixture.db --port 5001</code>). Record your choice with <code>python -m bikes.candidates --promote</code> and the letter. Copy the comparison into <code>RUNS.md</code>, with the columns that decided your call.</p>
 </div>
 <div class="stage-block">
   <h3><span class="stage-num">5</span>Write the memo</h3>

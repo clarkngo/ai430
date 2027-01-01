@@ -140,7 +140,7 @@
     <div class="watch">
       <div class="watch-head"><span class="label">Watch first</span><span class="small muted">6:08 · IBM Technology</span></div>
       <div class="watch-frame"><iframe src="https://www.youtube-nocookie.com/embed/trfUBIDeI1Y" title="LLM as a Judge: Scaling AI Evaluation Strategies (IBM Technology)" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-      <p class="watch-note">Watch for the judge's known biases (for example, favouring longer or more confident answers). Those are what your agreement check is looking for. <a href="https://www.youtube.com/watch?v=trfUBIDeI1Y" target="_blank" rel="noopener">Open on YouTube</a> (human captions).</p>
+      <p class="watch-note">Watch for the judge's known biases (for example, favoring longer or more confident answers). Those are what your agreement check is looking for. <a href="https://www.youtube.com/watch?v=trfUBIDeI1Y" target="_blank" rel="noopener">Open on YouTube</a> (human captions).</p>
       <p class="deeper"><b>Go deeper (optional):</b> Langfuse, <a href="https://www.youtube.com/watch?v=2E8iTvGo9Hs" target="_blank" rel="noopener">10 min Walkthrough of Langfuse</a> (10:09, auto-generated captions only): traces, scores and prompt management in the tool you'll use.</p>
     </div>
     <p>Each run of <code>pantry_helper</code> becomes a <strong>trace</strong>: the user's question, every model call and tool call as a nested <strong>span</strong> with its inputs, outputs, tokens and duration. Langfuse receives them through ADK's OpenTelemetry instrumentation, so you add a few lines, not a logging call per step.</p>
@@ -164,7 +164,7 @@
     <div class="watch">
       <div class="watch-head"><span class="label">Watch first</span><span class="small muted">8:11 · IBM Technology</span></div>
       <div class="watch-frame"><iframe src="https://www.youtube-nocookie.com/embed/t9IDoenf-lo" title="What is a Vector Database? (IBM Technology)" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-      <p class="watch-note">Watch for how a vector database finds near neighbours quickly: an index trades a little accuracy for a lot of speed. That trade-off is what your benchmark measures. <a href="https://www.youtube.com/watch?v=t9IDoenf-lo" target="_blank" rel="noopener">Open on YouTube</a> (human captions).</p>
+      <p class="watch-note">Watch for how a vector database finds near neighbors quickly: an index trades a little accuracy for a lot of speed. That trade-off is what your benchmark measures. <a href="https://www.youtube.com/watch?v=t9IDoenf-lo" target="_blank" rel="noopener">Open on YouTube</a> (human captions).</p>
       <p class="deeper"><b>Go deeper (optional):</b> IBM Technology, <a href="https://www.youtube.com/watch?v=T-D1OfcDW1M" target="_blank" rel="noopener">What is Retrieval-Augmented Generation (RAG)?</a> (6:35): a refresher on the pattern from AI 410.</p>
     </div>
     <p><code>pantry_helper</code> answers from 140 help-center articles, chunked and embedded into a vector database. Retrieval has two numbers that trade against each other: <strong>latency</strong>, and <strong>context relevance</strong> (did the retrieved chunks contain what the answer needs?). Ragas scores relevance against a small set of questions with known good passages: context precision (how much of what came back was useful) and context recall (how much of what was needed came back).</p>
@@ -261,7 +261,7 @@
   <p>Get all three signals running with an AI coding assistant. This is the starting point, not the deliverable: you don't hand-edit anything yet. The prompt below covers tracing and the judge; the drift report and the benchmark have their own prompts in the <a href="hos-guide.html#create">AIC 3 build guide</a>.</p>
   <ol>
     <li>Open your own <b>AIC 3</b> repo (<span class="tag amber">Planned</span> the AIC 3 invite (the Classroom50 link is added here once the <code>AI430-AIC03</code> template repo is built and tested)) in GitHub Codespaces. Its devcontainer includes Docker, for Qdrant.</li>
-    <li>Add your Langfuse keys to <code>.env</code> (<code>LANGFUSE_PUBLIC_KEY</code>, <code>LANGFUSE_SECRET_KEY</code>, <code>LANGFUSE_HOST</code>). Start Qdrant: <code>docker compose up -d qdrant</code>.</li>
+    <li>Add your Langfuse keys to <code>.env</code> (<code>LANGFUSE_PUBLIC_KEY</code>, <code>LANGFUSE_SECRET_KEY</code>, <code>LANGFUSE_HOST</code>). Start Qdrant with <code>docker compose up -d qdrant</code>, then load both databases with <code>python -m rag.build_index</code>.</li>
     <li>Give your assistant the prompt below, then run <code>python -m evals.run_week --questions evals/week.json</code> to send a recorded week of 40 customer questions through the agent.</li>
   </ol>
 <pre tabindex="0"><code>In THIS existing workspace (the starter-code folder that&#x27;s already open),
@@ -275,8 +275,9 @@ Instrument pantry_helper for Langfuse:
   {&quot;score&quot;: 0 or 1, &quot;reason&quot;: str} as JSON. Attach the score to the
   trace in Langfuse as &quot;reasoning_accuracy&quot;.
 - In evals/run_week.py, run each question, judge it, and write
-  results/week.csv with question id, score, total seconds, and seconds
-  per span name.
+  results/week.csv with question id, day, score, total seconds, and
+  seconds per span name, saving each row as soon as it is done.
+Each stub&#x27;s docstring has the details: follow it.
 MODEL and JUDGE_MODEL stay &quot;gemini-3.8-flash&quot;. Don&#x27;t change the
 agent&#x27;s prompt or tools.</code></pre>
   <p class="small"><b>Gotchas to expect:</b> (1) Traces can take a few seconds to appear in Langfuse; if none appear at all, check that both keys and the host's region match your project. (2) Forty questions plus forty judge calls is near the free tier's per-minute limit; use <code>--pause 4</code>. (3) If Qdrant refuses connections, <code>docker compose ps</code> shows whether it's running.</p>
@@ -379,8 +380,8 @@ agent&#x27;s prompt or tools.</code></pre>
   <div class="checklist" data-key="refine" data-prog="refineProgress" data-suffix="done">
     <label><input type="checkbox"><span>Pick the signal: drift on a key feature, the judge score's 3-day trend, or p95 latency.</span></label>
     <label><input type="checkbox"><span>Write the rule and its threshold, and justify the threshold in one sentence with a number from your own Evaluate results.</span></label>
-    <label><input type="checkbox"><span>Run it on the provided degraded week (<code>results/degraded-week.csv</code>) and show it firing, with its message.</span></label>
-    <label><input type="checkbox"><span>Run it on the normal week and show it staying quiet. Add both as tests in <code>tests/test_alerts.py</code>.</span></label>
+    <label><input type="checkbox"><span>Run it on the provided degraded week (<code>results/degraded-week.csv</code>; for drift, <code>data/batches/week-09-sensor.csv</code>) and show it firing, with its message.</span></label>
+    <label><input type="checkbox"><span>Run it on <code>results/normal-week.csv</code> (for drift, <code>data/batches/week-08.csv</code>) and show it staying quiet. Add both as tests in <code>tests/test_alerts.py</code>.</span></label>
     <label><input type="checkbox"><span>Write 2–3 sentences: what your alert would miss, and who should receive it.</span></label>
   </div>
   <p class="small muted">This is the mastery check: can you change the system correctly without the assistant doing it for you? Rehearse first in the <a href="simulator.html">simulator</a>: move the drift threshold and watch which weeks would have alerted.</p>
