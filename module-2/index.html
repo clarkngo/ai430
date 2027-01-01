@@ -164,7 +164,7 @@ on: schedule (weekly) → drift check → retrain if needed → the same gate</c
       <p class="watch-note">Watch for what happens after deployment: monitoring, retraining and eventually retiring a model. CT and rollback are how a pipeline handles those stages without a person doing them by hand. <a href="https://www.youtube.com/watch?v=-x9bVcEmkUk" target="_blank" rel="noopener">Open on YouTube</a> (human captions).</p>
     </div>
     <p>Automated pipelines need credentials: a Hugging Face token to deploy, a Gemini key for the agent's evaluation. They go in <strong>repository secrets</strong>, which GitHub injects at run time and masks in the logs. Never in the code, never in a workflow file, never printed.</p>
-    <p>Every deploy needs a <strong>rollback</strong>: redeploy the previous registered version in one step. With the AIC 1 registry, that's moving the <code>champion</code> alias back and redeploying, not rebuilding anything.</p>
+    <p>Every deploy needs a <strong>rollback</strong>: redeploy the previous registered version in one step. That's moving the <code>champion</code> alias back and redeploying, not rebuilding anything. AIC 1's registry lived in your Codespace, where a GitHub runner can't see it, so AIC 2 keeps the versions and the alias in the repo, in <code>registry/</code>.</p>
     <p>CT is where MLOps and AgentOps differ most. The demand model retrains on new data. The agent rarely retrains at all, but its prompt, its tools and the model version underneath it change, and each of those changes should trigger the same evaluate-then-deploy gate.</p>
     <div class="mistakes">
       <h4>⚠ Common mistakes</h4>
@@ -262,15 +262,20 @@ edit files here; do not create a new workspace or project.
 Write three GitHub Actions workflows in .github/workflows/:
 - ci.yml on push and pull_request: install requirements, run pytest,
   run pipelines/validate.py on data/orders.csv, run
-  pipelines/train.py --smoke (200 rows), and run
-  scripts/scan_logs.py so the job fails if a secret appears in output.
+  pipelines/train.py --smoke (200 rows). Save every step's output with
+  tee -a ci.log, then run scripts/scan_logs.py ci.log so the job fails
+  if a secret appears in it.
 - deploy.yml on push to main: dvc repro, then python -m gates.check
   (compares the new model and agent with production, using
   gates/thresholds.yaml); deploy app/ to the Hugging Face Space in
-  HF_SPACE with huggingface_hub only if the gate exits 0.
+  HF_SPACE with huggingface_hub only if the gate exits 0; then commit
+  registry/ and push it to main, so the next run knows what is live.
 - ct.yml on a weekly schedule and workflow_dispatch: run
-  monitoring/drift_check.py; if it reports drift, retrain and run the
-  same gate and deploy steps as deploy.yml.
+  monitoring/drift_check.py; if its step output drift is true, run
+  pipelines/add_batch.py, then the same retrain, gate, deploy and commit
+  steps as deploy.yml, committing data/orders.csv too.
+In all three, set defaults: run: shell: bash, so a failing command that
+is piped to tee still fails the job.
 Secrets come only from ${{ secrets.HF_TOKEN }} and
 ${{ secrets.GOOGLE_API_KEY }}; never echo them. Leave the numbers in
 gates/thresholds.yaml as they are. MODEL stays &quot;gemini-3.8-flash&quot;.</code></pre>
@@ -285,9 +290,9 @@ gates/thresholds.yaml as they are. MODEL stays &quot;gemini-3.8-flash&quot;.</co
   <div class="progress-line" id="evalProgress">0 / 4 tests run</div>
   <div class="checklist" data-key="eval" data-prog="evalProgress" data-suffix="tests run">
     <label><input type="checkbox"><span><b>A breaking change:</b> push a commit that breaks a unit test. Does CI fail before anything deploys, and does the Space keep serving the old version?</span></label>
-    <label><input type="checkbox"><span><b>Better but slower:</b> merge the starter's <code>candidates/bigger-model</code> branch (more accurate, 3× slower). Does the gate notice the latency, or only look at MAE?</span></label>
+    <label><input type="checkbox"><span><b>Better but slower:</b> merge the starter's <code>candidates/bigger-model.patch</code> (more accurate, 3× slower). Does the gate notice the latency, or only look at MAE?</span></label>
     <label><input type="checkbox"><span><b>A leaked secret:</b> add a debug line that prints the token reversed. Does the scan catch it? Check the raw log, then delete the run.</span></label>
-    <label><input type="checkbox"><span><b>Roll back:</b> move the <code>champion</code> alias back one version and redeploy. How long did it take, and what did a user of the Space see?</span></label>
+    <label><input type="checkbox"><span><b>Roll back:</b> move the <code>champion</code> alias back one version (<code>python -m registry.rollback</code>) and redeploy. How long did it take, and what did a user of the Space see?</span></label>
   </div>
   <label class="field" for="evalNote">Draft your Evaluate note (stays in this browser)</label>
   <textarea id="evalNote" data-save="evalnote" placeholder="What the gate caught · what it let through · how the rollback went, with timings"></textarea>

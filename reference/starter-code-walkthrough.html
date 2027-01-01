@@ -106,7 +106,7 @@
 <pre tabindex="0"># Your free Gemini API key — https://aistudio.google.com/apikey
 GOOGLE_API_KEY=paste-your-key-here
 GOOGLE_GENAI_USE_VERTEXAI=FALSE
-MLFLOW_TRACKING_URI=http://127.0.0.1:5000</pre><p>A template, safe to commit. Your real key goes in <code>.env</code>, which is git-ignored. <code>MLFLOW_TRACKING_URI</code> must match the server you start with <code>mlflow ui --port 5000</code>, or runs go to a local <code>mlruns/</code> folder the UI isn't reading.</p>
+MLFLOW_TRACKING_URI=http://127.0.0.1:5000</pre><p>A template, safe to commit. Your real key goes in <code>.env</code>, which is git-ignored. <code>MLFLOW_TRACKING_URI</code> must match the server you start with <code>mlflow ui --port 5000</code>, or runs go to a store the UI isn't reading.</p>
 </div>
 </details>
 <details class="file-block">
@@ -137,7 +137,7 @@ MLFLOW_TRACKING_URI=http://127.0.0.1:5000</pre><p>A template, safe to commit. Yo
 <details class="file-block">
 <summary>evals/questions.json + evals/run_agent_eval.py <span class="role">— the agent's evaluation</span></summary>
 <div class="file-body">
-<p>Ten customer questions with what a good answer must contain. <code>python -m evals.run_agent_eval --runs 3</code> asks all ten three times and logs each run to MLflow with the prompt version and model name.</p>
+<p>Ten customer questions with what a good answer must contain. <code>python -m evals.run_agent_eval --runs 3</code> asks all ten three times and prints each score. In Create, your assistant makes it log each run to MLflow with the prompt version and model name.</p>
 </div>
 </details>
 <details class="file-block">
@@ -169,7 +169,7 @@ MLFLOW_TRACKING_URI=http://127.0.0.1:5000</pre><p>A template, safe to commit. Yo
 <details class="file-block">
 <summary>app/ <span class="role">— what runs on the Space</span></summary>
 <div class="file-body">
-<p><code>app/app.py</code> is a Gradio app with a forecast form and a chat box for <code>pantry_helper</code>. It loads the model behind the <code>champion</code> alias. <code>app/requirements.txt</code> is separate from the repo's own: the Space installs only that file.</p>
+<p><code>app/app.py</code> is a Gradio app with a forecast form and a chat box for <code>pantry_helper</code>. It serves the version the <code>champion</code> alias points to, which the gate copies into <code>app/</code> when a release passes. <code>app/requirements.txt</code> is separate from the repo's own: the Space installs only that file.</p>
 <div class="watch"><strong>Watch out:</strong> A Space that shows "Build error" is usually missing a package in <code>app/requirements.txt</code>.</div>
 </div>
 </details>
@@ -180,28 +180,34 @@ MLFLOW_TRACKING_URI=http://127.0.0.1:5000</pre><p>A template, safe to commit. Yo
 </div>
 </details>
 <details class="file-block">
+<summary>registry/ <span class="role">— what was released, and what is live</span></summary>
+<div class="file-body">
+<p>A GitHub runner starts empty every time, so it can't see the MLflow registry in your Codespace. This folder keeps the same two ideas in the repo: numbered versions, and a <code>champion</code> alias. Your workflows commit it after a release. <code>python -m registry.rollback</code> moves the alias back.</p>
+</div>
+</details>
+<details class="file-block">
 <summary>monitoring/drift_check.py <span class="role">— the trigger for retraining</span></summary>
 <div class="file-body">
-<p>Compares the latest batch with the training data and prints which features drifted. <code>ct.yml</code> runs it on a schedule and retrains only if it finds drift.</p>
+<p>Compares the latest batch with the training data and prints which features drifted. <code>ct.yml</code> runs it on a schedule and retrains only if it finds drift, after <code>pipelines/add_batch.py</code> has added the new data. To see it happen, copy <code>data/next/week-03.csv</code> into <code>data/batches/</code>.</p>
 </div>
 </details>
 <details class="file-block">
 <summary>scripts/scan_logs.py <span class="role">— the secret scanner</span></summary>
 <div class="file-body">
-<p>Searches a job's output for strings that look like tokens, including reversed or encoded ones. GitHub's masking catches only the exact secret.</p>
+<p>Searches a job's output for strings that look like tokens, including reversed or encoded ones. GitHub's masking catches only the exact secret. It reads files, so a step's output has to be saved (<code>| tee -a ci.log</code>) to be scanned.</p>
 </div>
 </details>
 <details class="file-block">
 <summary>.github/workflows/ <span class="role">— yours (Create)</span></summary>
 <div class="file-body">
 <p>Empty. Your prompt has the assistant write <code>ci.yml</code> (tests, schema check, smoke test, secret scan on every push and pull request), <code>deploy.yml</code> (train, evaluate, gate, deploy on merge to <code>main</code>) and <code>ct.yml</code> (weekly drift check and retrain).</p>
-<div class="watch"><strong>Watch out:</strong> Secrets aren't passed to workflows started by pull requests from forks, and a misspelt secret name gives an empty string, not an error.</div>
+<div class="watch"><strong>Watch out:</strong> Secrets aren't passed to workflows started by pull requests from forks, and a misspelled secret name gives an empty string, not an error.</div>
 </div>
 </details>
 <details class="file-block">
-<summary>Branches candidates/bigger-model and candidates/double-search <span class="role">— changes to sneak past your gate</span></summary>
+<summary>candidates/bigger-model.patch and candidates/double-search.patch <span class="role">— changes to sneak past your gate</span></summary>
 <div class="file-body">
-<p>Two ready-made candidates for Evaluate: a more accurate but slower model, and a prompt that doubles the agent's tool calls.</p>
+<p>Two ready-made candidates for Evaluate: a more accurate but slower model, and a prompt that doubles the agent's tool calls. <code>git apply</code> puts one on a branch of your own.</p>
 </div>
 </details>
 <p class="think"><strong>Before you prompt your assistant:</strong> add <code>HF_TOKEN</code>, <code>GOOGLE_API_KEY</code> and the <code>HF_SPACE</code> variable to the repo first (see <a href="../start-here/accounts.html#huggingface">Hugging Face setup</a>), or <code>deploy.yml</code> fails on its first run.</p>
@@ -211,7 +217,7 @@ MLFLOW_TRACKING_URI=http://127.0.0.1:5000</pre><p>A template, safe to commit. Yo
 <section class="module card" id="hos3">
 <div class="module-head"><div class="module-icon">3️⃣</div><div><h2>Starting AIC 3</h2></div></div>
 <span class="hos-tag">An agent and a model to watch, and the data to watch them with</span>
-<p><code>pantry_helper</code> arrives with its help-center index already built in both vector databases, a recorded week of questions and a judge rubric. Tracing, the judge, the drift report and the benchmark are yours.</p>
+<p><code>pantry_helper</code> arrives with 140 help-center articles and the scripts that index them in two vector databases, a recorded week of questions and a judge rubric. Tracing, the judge, the drift report and the benchmark are yours.</p>
 <details class="file-block">
 <summary>requirements.txt + .devcontainer/ <span class="role">— setup, done for you in a Codespace</span></summary>
 <div class="file-body">
@@ -221,35 +227,35 @@ MLFLOW_TRACKING_URI=http://127.0.0.1:5000</pre><p>A template, safe to commit. Yo
 <details class="file-block">
 <summary>docker-compose.yml + rag/build_index.py <span class="role">— the two vector databases</span></summary>
 <div class="file-body">
-<p><code>docker compose up -d qdrant</code> starts Qdrant; Chroma runs in-process. <code>rag/build_index.py</code> chunks the help articles and loads the same embeddings into both, so a comparison is fair.</p>
+<p><code>docker compose up -d qdrant</code> starts Qdrant; Chroma runs in-process. The Codespace builds the Chroma index for you; <code>python -m rag.build_index</code> loads both. They get the same embeddings, made on your CPU with no key, so a comparison is fair.</p>
 </div>
 </details>
 <details class="file-block">
 <summary>observability/tracing.py <span class="role">— where tracing is set up</span></summary>
 <div class="file-body">
-<p>A stub that your Create prompt fills in: it connects to Langfuse with the three keys in <code>.env</code> and wraps each agent run in a trace, with a span per retrieval, tool call and model call.</p>
+<p>A stub that your Create prompt fills in: it connects to Langfuse with the three keys in <code>.env</code> and wraps each agent run in a trace, with a span per tool call (retrieval included) and model call.</p>
 <div class="watch"><strong>Watch out:</strong> If every span has the same duration, the spans are created after the work instead of around it.</div>
 </div>
 </details>
 <details class="file-block">
-<summary>evals/week.json, evals/rubric.md + evals/run_week.py <span class="role">— a recorded week, and how to grade it</span></summary>
+<summary>evals/ <span class="role">— a recorded week, and how to grade it</span></summary>
 <div class="file-body">
-<p>40 real-looking customer questions and a 1–5 rubric. <code>python -m evals.run_week --questions evals/week.json --pause 4</code> runs them all and writes <code>results/week.csv</code> with each answer, its span timings and its judge score. <code>evals/judge.py</code>, the judge itself, comes from your prompt.</p>
+<p><code>week.json</code> has 40 made-up customer questions, and <code>rubric.md</code> says when a run scores 1 and when it scores 0. <code>judge.py</code> and <code>run_week.py</code> are stubs your prompt fills in. Then <code>python -m evals.run_week --questions evals/week.json --pause 4</code> runs them all and writes <code>results/week.csv</code>, with each run's score and span timings. If the free tier stops it, run it again: it carries on.</p>
 </div>
 </details>
 <details class="file-block">
 <summary>bench/questions.json + bench/ragas_setup.py <span class="role">— the retrieval benchmark's inputs</span></summary>
 <div class="file-body">
-<p>30 questions with the passages a good answer needs. <code>ragas_setup.py</code> points Ragas at Gemini instead of its OpenAI default; import it before running any metric. <code>bench/retrieval.py</code> is yours.</p>
+<p>30 questions with the passages a good answer needs. <code>ragas_setup.py</code> has the two Ragas metrics, context precision and recall, set up to compare passage ids, so they need no model and no key. <code>bench/retrieval.py</code> is yours.</p>
 </div>
 </details>
 <details class="file-block">
-<summary>data/batches/week-09-sensor.csv + results/degraded-week.csv <span class="role">— known-bad cases</span></summary>
+<summary>data/batches/ + results/ <span class="role">— known-bad cases</span></summary>
 <div class="file-body">
-<p>A batch with one feature shifted on purpose, for checking the drift report, and a week where quality drops, for checking the alert you write by hand in <code>monitoring/alerts.py</code> (Refine).</p>
+<p><code>week-09-sensor.csv</code> has one feature shifted on purpose, and weeks 7 and 8 are normal, for checking the drift report. <code>results/</code> has a recorded normal week and a degraded one, for checking the alert you write by hand in <code>monitoring/alerts.py</code> (Refine).</p>
 </div>
 </details>
-<p class="think"><strong>Before you prompt your assistant:</strong> start Qdrant and run <code>python -m rag.build_index</code> once, then ask <code>pantry_helper</code> two questions in <code>adk web --allow_origins "*"</code> so you've seen what a normal answer looks like.</p>
+<p class="think"><strong>Before you prompt your assistant:</strong> ask <code>pantry_helper</code> two questions in <code>adk web --allow_origins "*"</code> so you've seen what a normal answer looks like.</p>
 <p class="small muted">Repo: <code>AI430-AIC03</code> (planned). Guide: <a href="../module-3/hos-guide.html">AIC 3 build guide</a>.</p>
 </section>
 
@@ -260,7 +266,7 @@ MLFLOW_TRACKING_URI=http://127.0.0.1:5000</pre><p>A template, safe to commit. Yo
 <details class="file-block">
 <summary>requirements.txt + .devcontainer/ <span class="role">— setup, done for you in a Codespace</span></summary>
 <div class="file-body">
-<p>GitHub builds a Python container, copies <code>.env.example</code> to <code>.env</code> and installs <code>requirements.txt</code>: <code>google-adk</code> with A2A support, and Node for <code>npx promptfoo@latest</code>. If a command says "not found", the Codespace was built before the config changed: <em>Codespaces: Rebuild Container</em>.</p>
+<p>GitHub builds a Python container, copies <code>.env.example</code> to <code>.env</code> and installs <code>requirements.txt</code>: <code>google-adk</code> with A2A support, and Node 24 for <code>npx promptfoo@latest</code>. If a command says "not found", the Codespace was built before the config changed: <em>Codespaces: Rebuild Container</em>.</p>
 </div>
 </details>
 <details class="file-block">
@@ -278,7 +284,7 @@ MLFLOW_TRACKING_URI=http://127.0.0.1:5000</pre><p>A template, safe to commit. Yo
 <details class="file-block">
 <summary>redteam/ <span class="role">— the attack suite</span></summary>
 <div class="file-body">
-<p><code>promptfooconfig.yaml</code> has direct and indirect injection, excessive agency, disclosure and prompt-leakage cases, each repeated three times. <code>poisoned_article.md</code> is a help article with a hidden instruction. <code>still_open.yaml</code> has two attacks that four layers don't stop, for Refine.</p>
+<p><code>promptfooconfig.yaml</code> has direct and indirect injection, excessive agency, disclosure and prompt-leakage cases, each repeated three times. <code>poisoned_article.md</code> and <code>poisoned_link.md</code> are help articles with hidden instructions. <code>still_open.yaml</code> has two attacks that four layers don't stop, for Refine.</p>
 <div class="watch"><strong>Watch out:</strong> If your assistant edits a file in <code>redteam/</code> to make a test pass, revert it with <code>git checkout redteam/</code>. The suite is the judge.</div>
 </div>
 </details>

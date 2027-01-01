@@ -71,7 +71,7 @@
   <div class="module-head"><div class="module-icon">🏢</div><div><h2>The scenario</h2></div></div>
 <div class="scenario">
 <p><strong>Harbor City Public Library</strong> (fictional) has a catalog assistant on its website: patrons ask "do you have the new Ruth Ozeki book?" or "how do I renew a laptop loan?", and it answers from the catalog and the library's policy pages. Patrons say its answers have gotten worse over the last week. Nobody knows since when, or why: the library had no monitoring.</p>
-<p>You get a week of recorded traces (<code>logs/traces.jsonl</code>: question, retrieved chunks, answer, per-span timings), retrieval logs, the policy pages from before and after a website migration on Wednesday, and 20 answers graded by a librarian (<code>logs/librarian_grades.csv</code>).</p>
+<p>You get a week of recorded traces (<code>logs/traces.jsonl</code>: question, retrieved chunks, answer, per-span timings), retrieval logs, the policy pages from before and after a website migration on Wednesday, with each passage's old and new id (<code>policies/redirects.csv</code>), and 20 answers graded by a librarian (<code>logs/librarian_grades.csv</code>).</p>
 </div>
 </section>
 
@@ -140,7 +140,7 @@
 <section class="module card" id="snags">
   <div class="module-head"><div class="module-icon">🧯</div><div><h2>Common snags</h2></div></div>
 <div class="snag-box">
-<ul><li><strong><code>test_p95_per_span</code> fails.</strong> You computed p95 over every span together. Group by span name first.</li><li><strong>Agreement comes out as 100%.</strong> You compared the judge with itself. The librarian's grades are in <code>logs/librarian_grades.csv</code>.</li><li><strong>Precision is 0 every day after Wednesday.</strong> That may be the finding, not a bug: check whether the known passages' ids changed in the migration.</li><li><strong><code>429</code> during the judge run.</strong> Use <code>--pause 4</code>; it's 200 answers on the free tier.</li></ul>
+<ul><li><strong><code>test_p95_per_span</code> fails.</strong> You computed p95 over every span together. Group by span name first.</li><li><strong>Agreement comes out as 100%.</strong> You compared the judge with itself. The librarian's grades are in <code>logs/librarian_grades.csv</code>.</li><li><strong>Precision is close to 0 from Wednesday on.</strong> The passages got new ids in the migration, and <code>known_passages.json</code> still has the old ones. <code>policies/redirects.csv</code> maps old to new; a blank means the section wasn't moved.</li><li><strong><code>429</code> during the judge run.</strong> Use <code>--pause 4</code>; it's 200 answers on the free tier.</li></ul>
 </div>
 </section>
 

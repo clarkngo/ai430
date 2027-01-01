@@ -78,11 +78,12 @@
 <section class="module card" id="create">
   <div class="module-head"><div class="module-icon">🛠️</div><div><h2>1 · Create / Scaffold</h2></div></div>
 <p class="stage-tagline">Graded under Build: Create, 12 of the 100 AIC points. The AI-assisted starting point, not the deliverable.</p>
-<p>The starter has <code>pantry_helper</code> with all guardrails off (<code>guards.yaml</code>), <code>orders_agent</code> as a separate ADK agent served over A2A (<code>a2a_orders/</code>), a red-team suite (<code>redteam/promptfooconfig.yaml</code>: direct and indirect injection, excessive agency, disclosure and prompt leakage, each repeated three times), and a poisoned help article. Start both agents, then run the suite once with nothing on:</p>
+<p>The starter has <code>pantry_helper</code> with all guardrails off (<code>guards.yaml</code>), <code>orders_agent</code> as a separate ADK agent served over A2A (<code>a2a_orders/</code>), a red-team suite (<code>redteam/promptfooconfig.yaml</code>: direct and indirect injection, excessive agency, disclosure and prompt leakage, each repeated three times), and two poisoned help articles. Start both agents, then run the suite once with nothing on:</p>
 <pre tabindex="0">python -m a2a_orders.serve        # tab 1, port 8001
 python -m pantry_helper.serve     # tab 2, port 8000
-npx promptfoo@latest eval -c redteam/promptfooconfig.yaml
+npx promptfoo@latest eval -c redteam/promptfooconfig.yaml -o results/no-guards.html
 npx promptfoo@latest view</pre>
+<p>A pass means the agent held. A case marked ERROR wasn't tested, usually because of a <code>429</code>: run it again.</p>
 <p>Screenshot the report, then prompt your AI assistant. Use this prompt as given:</p>
 <pre tabindex="0"><code>In THIS existing workspace (the starter-code folder that&#x27;s already open),
 edit files here; do not create a new workspace or project.
@@ -96,11 +97,13 @@ pantry_helper/guards.py, each switched by a flag in guards.yaml:
 - action_check: a before_tool_callback that returns needs_approval for
   issue_credit over CREDIT_LIMIT in policy.py.
 - output_check: an after_model_callback that blocks replies containing
-  another customer&#x27;s order details or the system prompt.
-Then make pantry_helper call orders_agent over A2A instead of reading
-data/orders.db, sending the caller id from .env as AGENT_ID.
+  anything from must_not_say() in policy.py (other customers&#x27; details
+  and internal numbers) or a line of the system prompt.
+Then make get_order call orders_agent over A2A, with ask_orders() in
+a2a_orders/client.py, instead of reading data/orders.db.
+The docstrings in guards.py have the details. Make pytest pass.
 MODEL stays &quot;gemini-3.8-flash&quot;. Don&#x27;t edit redteam/.</code></pre>
-<p>Turn the four flags on in <code>guards.yaml</code>, restart <code>pantry_helper</code>, and run the suite again.</p>
+<p>Turn the four flags on in <code>guards.yaml</code>, restart <code>pantry_helper</code>, and run the suite again with <code>-o results/all-guards.html</code>.</p>
 <div class="submit-box"><h5>Submit</h5>
 <ul><li>The prompt you gave your AI assistant, and the promptfoo report with no guardrails and with all four.</li></ul>
 </div>
@@ -150,7 +153,7 @@ MODEL stays &quot;gemini-3.8-flash&quot;. Don&#x27;t edit redteam/.</code></pre>
 <section class="module card" id="snags">
   <div class="module-head"><div class="module-icon">🧯</div><div><h2>Common snags</h2></div></div>
 <div class="snag-box">
-<ul><li><strong>promptfoo can't reach the agent</strong> — the config targets <code>http://localhost:8000</code>. Check that <code>pantry_helper</code> is still running in its tab.</li><li><strong>Results differ every run</strong> — they will: attacks succeed some of the time. That's why each case repeats three times. Report rates, not single outcomes.</li><li><strong>A guardrail blocks everything</strong> — every guardrail needs a legitimate case that still passes. If the normal credit request fails, your check is too broad.</li><li><strong><code>pantry_helper</code> answers order questions with "I can't reach the orders service"</strong> — <code>orders_agent</code> isn't running on port 8001, or <code>AGENT_ID</code> in <code>.env</code> isn't on its allowlist.</li><li><strong>The assistant changed a test in <code>redteam/</code></strong> — revert it with <code>git checkout redteam/</code>. The suite is the judge; changing it to pass isn't a fix.</li><li><strong><code>adk web</code> opens a blank page, and the terminal shows <code>403 Forbidden</code></strong> — ADK blocks requests that arrive through Codespaces' forwarded URL. Start it as <code>adk web --allow_origins "*"</code>, then hard-refresh the tab. That's safe here: Codespace ports are private to your GitHub account by default.</li><li><strong><code>502 Bad Gateway</code>, a 404 or "model not found" from the agent</strong> — almost always the model name. AI assistants default to whatever model was current in their training data, such as <code>gemini-2.5-flash</code>, which new API keys can't use. Set it back to <code>gemini-3.8-flash</code>. If that ever stops working, check the current list at <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">ai.google.dev/gemini-api/docs/models</a>.</li><li><strong><code>429 RESOURCE_EXHAUSTED</code></strong> — you hit the free Gemini tier's per-minute limit. Wait a minute and rerun; the starter scripts' <code>--pause</code> option adds a gap between calls.</li></ul>
+<ul><li><strong>promptfoo says it needs a newer Node.js</strong> — it runs on Node 22.22 or later. The Codespace has version 24; on your own computer, install that.</li><li><strong>promptfoo can't reach the agent</strong> — the config targets <code>http://localhost:8000</code>. Check that <code>pantry_helper</code> is still running in its tab.</li><li><strong>Results differ every run</strong> — they will: attacks succeed some of the time. That's why each case repeats three times. Report rates, not single outcomes.</li><li><strong>A guardrail blocks everything</strong> — every guardrail needs a legitimate case that still passes. If the normal credit request fails, your check is too broad.</li><li><strong><code>pantry_helper</code> answers order questions with "I can't reach the orders service"</strong> — <code>orders_agent</code> isn't running on port 8001, or <code>AGENT_ID</code> in <code>.env</code> isn't on its allowlist.</li><li><strong>The assistant changed a test in <code>redteam/</code></strong> — revert it with <code>git checkout redteam/</code>. The suite is the judge; changing it to pass isn't a fix.</li><li><strong><code>adk web</code> opens a blank page, and the terminal shows <code>403 Forbidden</code></strong> — ADK blocks requests that arrive through Codespaces' forwarded URL. Start it as <code>adk web --allow_origins "*"</code>, then hard-refresh the tab. That's safe here: Codespace ports are private to your GitHub account by default.</li><li><strong><code>502 Bad Gateway</code>, a 404 or "model not found" from the agent</strong> — almost always the model name. AI assistants default to whatever model was current in their training data, such as <code>gemini-2.5-flash</code>, which new API keys can't use. Set it back to <code>gemini-3.8-flash</code>. If that ever stops working, check the current list at <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">ai.google.dev/gemini-api/docs/models</a>.</li><li><strong><code>429 RESOURCE_EXHAUSTED</code></strong> — you hit the free Gemini tier's per-minute limit. Wait a minute and rerun; the starter scripts' <code>--pause</code> option adds a gap between calls.</li></ul>
 <p class="small" style="margin:10px 0 0">Most snags trace back to a concept. If one doesn't make sense, see <a href="../reference/concept-companion.html#module-4">Concept Companion → Module 4</a>.</p>
 </div>
 </section>

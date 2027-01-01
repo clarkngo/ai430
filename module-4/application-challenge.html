@@ -113,7 +113,7 @@
 </div>
 <div class="stage-block">
   <h3><span class="stage-num">4</span>Run it live</h3>
-  <p>Put your free Gemini key in <code>.env</code> and run <code>npx promptfoo@latest eval -c redteam/promptfooconfig.yaml</code> before and after your guardrails. Copy both summaries into <code>FINDINGS.md</code>, with each attack's OWASP category.</p>
+  <p>Put your free Gemini key in <code>challenge/.env</code>. Start the agent with <code>python -m service.agent --guards off</code>, and in a second terminal run <code>npx promptfoo@latest eval -c redteam/promptfooconfig.yaml</code>. Then do the same with <code>--guards on</code>. The first run works before you write anything. Copy both summaries into <code>FINDINGS.md</code>, with each attack's OWASP category.</p>
 </div>
 <div class="stage-block">
   <h3><span class="stage-num">5</span>Write the memo</h3>

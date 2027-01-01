@@ -78,11 +78,11 @@
 
 <section class="module card" id="spec">
   <div class="module-head"><div class="module-icon">📐</div><div><h2>The spec</h2></div></div>
-<p>Every requirement below is checked by a provided test in <code>tests/test_workflow.py</code>.</p>
+<p>Every requirement below is checked by a provided test in <code>tests/test_workflow.py</code>. GitHub only runs workflows from the repo's top folder, so your three go in the top <code>.github/workflows/</code>, next to the build's, and run their steps with <code>working-directory: challenge</code>.</p>
 <div class="table-scroll">
 <div class="table-wrap" tabindex="0"><table class="mini">
   <tr><th>Part</th><th>Must do</th><th>Must not do</th></tr>
-  <tr><td><code>.github/workflows/ci.yml</code></td><td>On every push and pull request: run the unit tests and the claim-schema check.</td><td>Run the full evaluation on every push.</td></tr><tr><td><code>.github/workflows/release.yml</code></td><td>On push to <code>main</code>: run the evaluation, call <code>gate.py</code>, and write <code>releases/&lt;sha&gt;.json</code> only if it passes.</td><td>Release when the gate fails, or skip the gate.</td></tr><tr><td><code>.github/workflows/watch.yml</code></td><td>On a weekly schedule: evaluate production; if quality dropped below your threshold, open an issue and mark the previous release as the rollback target.</td><td>Roll back silently, with no record.</td></tr><tr><td><code>gate.py</code></td><td>Read the threshold and margin from <code>gate.yaml</code>; exit non-zero with a message saying which number failed.</td><td>Hard-code the numbers.</td></tr><tr><td>Secrets</td><td>Read <code>GOOGLE_API_KEY</code> only from <code>secrets</code>; never print it.</td><td>Put any key in a workflow file.</td></tr>
+  <tr><td><code>claims-ci.yml</code></td><td>On every push and pull request: run the unit tests and the claim-schema check.</td><td>Run the full evaluation on every push.</td></tr><tr><td><code>claims-release.yml</code></td><td>On push to <code>main</code>: run the evaluation, call <code>gate.py</code>, and only if it passes, write <code>releases/&lt;sha&gt;.json</code> and push it.</td><td>Release when the gate fails, or skip the gate.</td></tr><tr><td><code>claims-watch.yml</code></td><td>On a weekly schedule: evaluate production; if quality dropped below your threshold, open an issue and mark the previous release as the rollback target, and push the mark.</td><td>Roll back silently, with no record.</td></tr><tr><td><code>gate.py</code></td><td>Read the floor, the margin and the number of runs from <code>gate.yaml</code>; exit non-zero with a message saying which number failed.</td><td>Hard-code the numbers.</td></tr><tr><td>Secrets</td><td>Read <code>GOOGLE_API_KEY</code> only from <code>secrets</code>; never print it.</td><td>Put any key in a workflow file.</td></tr>
 </table></div>
 </div>
 <div class="decision-box">
@@ -114,7 +114,7 @@
 </div>
 <div class="stage-block">
   <h3><span class="stage-num">4</span>Run it for real</h3>
-  <p>Add <code>GOOGLE_API_KEY</code> as a repository secret, push a branch with the policy-number bug, and merge one with a harmless change. Link both workflow runs in <code>RUNS.md</code>.</p>
+  <p>Add <code>GOOGLE_API_KEY</code> as a repository secret, then merge the policy-number bug (<code>changes/policy-number-bug.patch</code>): the release must be blocked. Revert it, and merge the harmless change (<code>changes/greeting-typo.patch</code>): the release must go through. Link both workflow runs in <code>RUNS.md</code>. Each run makes about 300 model calls, so use <code>--pause</code> and don't leave this for the last day.</p>
 </div>
 <div class="stage-block">
   <h3><span class="stage-num">5</span>Write the memo</h3>
@@ -122,7 +122,7 @@
 </div>
 <div class="submit-box">
   <h5>What goes in <code>challenge/</code> (pushed with your AIC 2 repo)</h5>
-  <ul><li><code>.github/workflows/</code>, <code>gate.py</code>, <code>gate.yaml</code> and <code>tests/test_my_rules.py</code></li><li>The output of <code>pytest</code>, saved as <code>challenge/pytest-output.txt</code> (all tests passing, including yours)</li><li><code>RUNS.md</code></li><li><code>DECISIONS.md</code></li></ul>
+  <ul><li><code>gate.py</code>, <code>gate.yaml</code> and <code>tests/test_my_rules.py</code>, and your three <code>claims-*.yml</code> files in the repo's top <code>.github/workflows/</code></li><li>The output of <code>pytest</code>, saved as <code>challenge/pytest-output.txt</code> (all tests passing, including yours)</li><li><code>RUNS.md</code></li><li><code>DECISIONS.md</code></li></ul>
 </div>
 </section>
 

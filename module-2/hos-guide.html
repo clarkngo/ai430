@@ -68,7 +68,7 @@
 <ul class="needs-list">
   <li><strong>Starter code:</strong> your <b>AIC 2</b> repo, created from the <code>AI430-AIC02</code> template when you accept the AIC 2 invite (<span class="tag amber">Planned</span> planned (the Classroom50 link is added here once the <code>AI430-AIC02</code> template repo is built and tested)). Open it in GitHub Codespaces; dependencies install automatically. Not sure what a file does? See the <a href="../reference/starter-code-walkthrough.html#hos2">starter code walkthrough for this AIC</a>.</li>
   <li>A free <a href="../start-here/accounts.html#huggingface">Hugging Face account</a>, an empty Gradio Space on the free CPU hardware, and a <b>write</b> access token.</li>
-  <li>Two repository secrets, <code>HF_TOKEN</code> and <code>GOOGLE_API_KEY</code>, and one repository variable, <code>HF_SPACE</code> (for example <code>your-name/salish-fresh</code>), under <b>Settings → Secrets and variables → Actions</b>.</li>
+  <li>Two repository secrets, <code>HF_TOKEN</code> and <code>GOOGLE_API_KEY</code>, and one repository variable, <code>HF_SPACE</code> (for example <code>your-name/salish-fresh</code>), under <b>Settings → Secrets and variables → Actions</b>. Add <code>GOOGLE_API_KEY</code> to the Space's own <b>Settings → Variables and secrets</b> too, or its chat can't answer.</li>
   <li>An AI coding assistant in your Codespace (Copilot Chat in Agent mode, or equivalent)</li>
 </ul>
 <div class="ref-box"><h4>Reference reading (optional, before you start)</h4><ul><li><a href="https://docs.github.com/en/actions/get-started/quickstart" target="_blank" rel="noopener">GitHub Actions quickstart</a>, and <a href="https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets" target="_blank" rel="noopener">using secrets</a>.</li><li><a href="https://huggingface.co/docs/hub/spaces-overview" target="_blank" rel="noopener">Hugging Face Spaces overview</a>.</li></ul></div>
@@ -84,15 +84,20 @@ edit files here; do not create a new workspace or project.
 Write three GitHub Actions workflows in .github/workflows/:
 - ci.yml on push and pull_request: install requirements, run pytest,
   run pipelines/validate.py on data/orders.csv, run
-  pipelines/train.py --smoke (200 rows), and run
-  scripts/scan_logs.py so the job fails if a secret appears in output.
+  pipelines/train.py --smoke (200 rows). Save every step's output with
+  tee -a ci.log, then run scripts/scan_logs.py ci.log so the job fails
+  if a secret appears in it.
 - deploy.yml on push to main: dvc repro, then python -m gates.check
   (compares the new model and agent with production, using
   gates/thresholds.yaml); deploy app/ to the Hugging Face Space in
-  HF_SPACE with huggingface_hub only if the gate exits 0.
+  HF_SPACE with huggingface_hub only if the gate exits 0; then commit
+  registry/ and push it to main, so the next run knows what is live.
 - ct.yml on a weekly schedule and workflow_dispatch: run
-  monitoring/drift_check.py; if it reports drift, retrain and run the
-  same gate and deploy steps as deploy.yml.
+  monitoring/drift_check.py; if its step output drift is true, run
+  pipelines/add_batch.py, then the same retrain, gate, deploy and commit
+  steps as deploy.yml, committing data/orders.csv too.
+In all three, set defaults: run: shell: bash, so a failing command that
+is piped to tee still fails the job.
 Secrets come only from ${{ secrets.HF_TOKEN }} and
 ${{ secrets.GOOGLE_API_KEY }}; never echo them. Leave the numbers in
 gates/thresholds.yaml as they are. MODEL stays &quot;gemini-3.8-flash&quot;.</code></pre>
@@ -108,10 +113,10 @@ gates/thresholds.yaml as they are. MODEL stays &quot;gemini-3.8-flash&quot;.</co
 <p>Each test tries to sneak something past the pipeline. At minimum:</p>
 <ul>
   <li><strong>A breaking change.</strong> Push a commit that breaks a unit test. Does CI fail before anything deploys? Does the Space keep serving the old version?</li>
-  <li><strong>Better but slower.</strong> Merge the starter's <code>candidates/bigger-model</code> branch: lower MAE, three times the prediction latency. Does the gate notice?</li>
-  <li><strong>A prompt that costs more.</strong> Merge <code>candidates/double-search</code>: a prompt edit that raises the agent's success rate slightly and doubles its tool calls. What does the gate say, and is the gain bigger than the spread you measured in AIC 1?</li>
-  <li><strong>A leaked secret.</strong> Add a step that prints <code>HF_TOKEN</code> reversed. Does <code>scan_logs.py</code> catch it? Then delete that run's logs and remove the step.</li>
-  <li><strong>Roll back.</strong> Move the <code>champion</code> alias back one version and run <code>deploy.yml</code>. How long did it take, and what did a user of the Space see meanwhile?</li>
+  <li><strong>Better but slower.</strong> Put <code>candidates/bigger-model.patch</code> on a branch (<code>candidates/README.md</code> has the commands) and merge it: lower MAE, three times the prediction latency. Does the gate notice?</li>
+  <li><strong>A prompt that costs more.</strong> Do the same with <code>candidates/double-search.patch</code>: a prompt edit that raises the agent's success rate slightly and doubles its tool calls. What does the gate say, and is the gain bigger than the spread you measured in AIC 1?</li>
+  <li><strong>A leaked secret.</strong> Add a step to <code>ci.yml</code> that prints <code>HF_TOKEN</code> reversed and saves its output to <code>ci.log</code> like the others. Does <code>scan_logs.py</code> catch it? Then delete that run's logs and remove the step.</li>
+  <li><strong>Roll back.</strong> Move the <code>champion</code> alias back one version with <code>python -m registry.rollback</code>, then commit and push: <code>deploy.yml</code> puts the old version live. How long did it take, and what did a user of the Space see meanwhile?</li>
 </ul>
 <div class="submit-box"><h5>Submit</h5>
 <ul><li>The workflow runs that prove each test (red and green), and a short note: what the gate caught, what it let through, and how the rollback went, with timings.</li></ul>
@@ -147,7 +152,7 @@ gates/thresholds.yaml as they are. MODEL stays &quot;gemini-3.8-flash&quot;.</co
 <section class="module card" id="snags">
   <div class="module-head"><div class="module-icon">🧯</div><div><h2>Common snags</h2></div></div>
 <div class="snag-box">
-<ul><li><strong>The workflow never starts</strong> — a YAML error. The <b>Actions</b> tab shows "Invalid workflow file" with the line. Indentation is two spaces, never tabs.</li><li><strong>The deploy step says the token is empty</strong> — secrets aren't passed to workflows started by pull requests from forks, and a typo in the secret's name gives an empty string, not an error. Check the name in <b>Settings</b>.</li><li><strong>The Space shows "Build error"</strong> — open its <b>Logs</b> tab. Usually a package missing from <code>app/requirements.txt</code>, which is separate from the repo's own requirements.</li><li><strong>The gate fails on the first deploy</strong> — there's no production model to compare against. The starter treats "no champion yet" as a pass that registers the candidate; if your assistant changed that, put it back and say so in your Evaluate note.</li><li><strong><code>ct.yml</code> never runs on its schedule</strong> — scheduled workflows run only on the default branch, and can be delayed at busy times. Use <b>Run workflow</b> to test it.</li><li><strong><code>502 Bad Gateway</code>, a 404 or "model not found" from the agent</strong> — almost always the model name. AI assistants default to whatever model was current in their training data, such as <code>gemini-2.5-flash</code>, which new API keys can't use. Set it back to <code>gemini-3.8-flash</code>. If that ever stops working, check the current list at <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">ai.google.dev/gemini-api/docs/models</a>.</li><li><strong><code>429 RESOURCE_EXHAUSTED</code></strong> — you hit the free Gemini tier's per-minute limit. Wait a minute and rerun; the starter scripts' <code>--pause</code> option adds a gap between calls.</li></ul>
+<ul><li><strong>The job is green but the tests failed</strong> — <code>pytest | tee ci.log</code> reports <code>tee</code>'s result, not <code>pytest</code>'s. Put <code>defaults: run: shell: bash</code> near the top of the workflow; it makes a pipe fail when any part of it fails.</li><li><strong>Your push is rejected</strong> — a workflow committed <code>registry/</code> to <code>main</code> after its release. Run <code>git pull</code> first.</li><li><strong>The workflow never starts</strong> — a YAML error. The <b>Actions</b> tab shows "Invalid workflow file" with the line. Indentation is two spaces, never tabs.</li><li><strong>The deploy step says the token is empty</strong> — secrets aren't passed to workflows started by pull requests from forks, and a typo in the secret's name gives an empty string, not an error. Check the name in <b>Settings</b>.</li><li><strong>The Space shows "Build error"</strong> — open its <b>Logs</b> tab. Usually a package missing from <code>app/requirements.txt</code>, which is separate from the repo's own requirements.</li><li><strong>The gate fails on the first deploy</strong> — there's no production model to compare against. The starter treats "no champion yet" as a pass that registers the candidate; if your assistant changed that, put it back and say so in your Evaluate note.</li><li><strong><code>ct.yml</code> never runs on its schedule</strong> — scheduled workflows run only on the default branch, and can be delayed at busy times. Use <b>Run workflow</b> to test it.</li><li><strong><code>502 Bad Gateway</code>, a 404 or "model not found" from the agent</strong> — almost always the model name. AI assistants default to whatever model was current in their training data, such as <code>gemini-2.5-flash</code>, which new API keys can't use. Set it back to <code>gemini-3.8-flash</code>. If that ever stops working, check the current list at <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">ai.google.dev/gemini-api/docs/models</a>.</li><li><strong><code>429 RESOURCE_EXHAUSTED</code></strong> — you hit the free Gemini tier's per-minute limit. Wait a minute and rerun; the starter scripts' <code>--pause</code> option adds a gap between calls.</li></ul>
 <p class="small" style="margin:10px 0 0">Most snags trace back to a concept. If one doesn't make sense, see <a href="../reference/concept-companion.html#module-2">Concept Companion → Module 2</a>.</p>
 </div>
 </section>
